@@ -30,6 +30,7 @@
 @media(max-width:560px){.ref-powers,.ref-votes{grid-template-columns:1fr}.ref-content{padding:12px}.ref-dialog-head{padding:12px}.ref-vote{padding:10px}.ref-number{font-size:1.7rem}.ref-trigger{width:100%}}
 @media print{.referencebar,#powers-dialog{display:none!important}}
  .followup{background:#e9e0c3;border:2px solid #8c7950;border-left:5px solid #355f4f;padding:16px;margin:18px 0}.followup h3{margin-top:0}.followup .tool{min-height:68px}.controls{display:flex;flex-wrap:wrap;gap:10px}.checkpoint+.btn{margin-right:10px}
+ .checkpoint-history{margin-top:18px;padding-top:14px;border-top:1px solid #b9a77e}.checkpoint-history h3{margin:0 0 6px}.checkpoint-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.checkpoint-card{min-width:0;border:1px solid #c8b992;background:#fffdfa;padding:12px;overflow-wrap:anywhere}.checkpoint-card h4{margin:0 0 8px;font-size:1rem;color:#28584a}.checkpoint-card p{font-size:.92rem;line-height:1.4;margin:5px 0 8px}.checkpoint-card summary{font-size:.89rem;font-weight:700;color:#355f4f;cursor:pointer;padding:6px 0}.checkpoint-outcome{border-top:1px solid #ded1b5;padding-top:8px;margin-top:8px;font-size:.9rem}.checkpoint-open{padding:10px 0 0}.checkpoint-open strong{font-size:.9rem}@media(max-width:640px){.checkpoint-grid{grid-template-columns:1fr}}
 </style></head><body><header><a href="./#arcade" id="back">← Civic Lab / Arcade</a><label><span class="sr" id="langLabel">Language</span><select id="language"><option value="0">English</option><option value="1">Español</option><option value="2">Português</option></select></label></header><main><div class="mast"><div><h1 id="title">Congress in Crisis</h1><p id="subtitle">1786–1787 · Articles of Confederation</p></div><div class="seal" aria-hidden="true">13<span>STATES</span></div></div><div class="referencebar"><button type="button" id="powers-open" class="ref-trigger" aria-haspopup="dialog" aria-controls="powers-dialog">Review Congress’s powers under the Articles</button></div><dialog id="powers-dialog" aria-labelledby="powers-title"><div class="ref-dialog-head"><h2 id="powers-title"></h2><button type="button" id="powers-close" class="ref-close" autofocus></button></div><div id="powers-content" class="ref-content"></div></dialog><section id="app" class="paper" tabindex="-1" aria-label="Congress in Crisis"></section><p class="footer" id="footer"></p></main><script>
 'use strict';
 let lang=0;
@@ -306,6 +307,22 @@ function toolImpact(a,past){let hit=a.special?a.special.when.filter(k=>past.incl
 function actualOpen(r){return [...new Set(r.outcomes.flatMap(o=>o.add))].filter(k=>r.active.includes(k))}
 function resolution(r){let added=actualOpen(r),old=r.active.filter(k=>!added.includes(k));return '<div class="resolution"><h3>'+ct('openHere')+'</h3>'+(added.length?'<p><strong>'+ct('new')+'</strong></p>'+issueList(added):'')+(old.length?'<p><strong>'+ct('older')+'</strong></p>'+issueList(old):'')+(!r.active.length?'<p>'+ct('noneAfter')+'</p>':'')+(r.eased.length?'<p><strong>'+ct('clear')+'</strong></p>'+issueList(r.eased)+'<p class="note">'+t('easedNote')+'</p>':'')+'</div>'}
 function actionChain(r,o){let a=o.id===-1?o:PLANS[r.i][o.id];return '<section class="chain" '+(o.id===-1&&s.stage==='result'?'id="followup-result" tabindex="-1"':'')+'><span class="step">'+(o.id===-1?ft('follow'):ct('decision'))+'</span><h4>'+(o.id===-1?L(a.label):L(TOOLS[a.tool])+': '+L(a.label))+'</h4>'+(o.id===-1?p(r.responsePrompt):'')+(o.trigger.length?'<div class="callback"><strong>'+ct('impact')+'</strong><ul class="connection-list">'+o.trigger.map(k=>'<li>'+sourceLine(k,r.i)+'</li>').join('')+'</ul></div>':'')+'<div class="effect"><span class="step">'+ct('immediate')+'</span>'+p(o.win)+'</div><div class="tradeoff"><span class="step">'+ct('repercussion')+'</span>'+p(o.cost)+'</div></section>'}
+const CK={
+ title:'Your Congress so far|Su Congreso hasta ahora|Seu Congresso até agora',
+ help:'Use your own decisions as evidence in your notebook. Open any crisis to see the full actions and results.|Usen sus propias decisiones como evidencia en el cuaderno. Abran cualquier crisis para ver las acciones y resultados completos.|Usem suas próprias decisões como evidência no caderno. Abram qualquer crise para ver todas as ações e resultados.',
+ actions:'Initial actions|Acciones iniciales|Ações iniciais',
+ response:'Follow-up action|Acción de seguimiento|Ação de acompanhamento',
+ result:'Result of your response|Resultado de su respuesta|Resultado da sua resposta',
+ details:'See every action and its result|Ver cada acción y su resultado|Ver cada ação e seu resultado',
+ unresolved:'Still unresolved now|Aún sin resolver|Ainda sem solução'
+};
+const ck=k=>L(CK[k]);
+function checkpointHistory(){
+ return '<section class="checkpoint-history" aria-label="'+ck('title')+'"><h3>'+ck('title')+'</h3><p class="note">'+ck('help')+'</p><div class="checkpoint-grid">'+s.records.map(r=>{
+  let initial=r.outcomes.filter(o=>o.id!==-1),follow=r.outcomes.find(o=>o.id===-1);
+  return '<article class="checkpoint-card"><h4>'+L(C[r.i].title)+'</h4><p><strong>'+ck('actions')+':</strong> '+initial.map(o=>L(TOOLS[PLANS[r.i][o.id].tool])).join(' · ')+'</p>'+(follow?'<p><strong>'+ck('response')+':</strong> '+L(follow.label)+'</p><p><strong>'+ck('result')+':</strong> '+L(follow.win)+' '+L(follow.cost)+'</p>':'')+'<p><strong>'+ct('evidenceLimit')+':</strong> '+L(LIMS[r.i][0])+'</p><details><summary>'+ck('details')+'</summary>'+r.outcomes.map(o=>'<div class="checkpoint-outcome"><strong>'+L(o.id===-1?o.label:PLANS[r.i][o.id].label)+'</strong><p>'+L(o.win)+'</p><p>'+L(o.cost)+'</p></div>').join('')+'</details></article>';
+ }).join('')+'</div><div class="checkpoint-open"><strong>'+ck('unresolved')+'</strong>'+issueList(s.active)+'</div></section>';
+}
 function evidenceSummary(r){let names=actualOpen(r);return '<strong>'+L(C[r.i].title)+'</strong><small><b>'+ct('evidenceActual')+':</b> '+r.outcomes.map(o=>L(o.cost)).join(' / ')+'</small><small><b>'+ct('evidenceLimit')+':</b> '+L(LIMS[r.i][0])+'</small>'+(names.length?'<small><b>'+ct('evidenceOpen')+':</b> '+names.map(k=>L(ISSUES[k])).join(' · ')+'</small>':'')+'<small><b>'+ct('possible')+':</b> '+reformLinks[r.i].map(i=>L(REFORMS[i][0])).join(' / ')+'</small>'}
 
 function init(){return {stage:'intro',i:0,active:[],selected:[],records:[],path:null,reforms:[],state:null,guard:null,evidence:[],negotiated:false}}
@@ -417,7 +434,7 @@ function render(focus=false){
  let opts=responseOptions(r);
  h+='<section class="followup"><h3>'+ft('respond')+'</h3>'+p(opts[0])+'<p class="note">'+ft('talk')+'</p><div class="toolgrid">'+opts.slice(1).map((a,i)=>'<button class="tool" data-action="respond-'+i+'"><strong>'+L(a.label)+'</strong></button>').join('')+'</div></section>';
  }else{
- if([2,5].includes(s.i))h+='<div class="checkpoint"><h3>'+t('checkpoint')+'</h3><p><strong>'+L(T.checks[s.i===2?0:1])+'</strong></p>'+p(T.write)+'</div>';
+ if([2,5].includes(s.i))h+='<div class="checkpoint"><h3>'+t('checkpoint')+'</h3><p><strong>'+L(T.checks[s.i===2?0:1])+'</strong></p>'+p(T.write)+checkpointHistory()+'</div>';
  h+=btn('next',[2,5].includes(s.i)?'afterNote':'next');
  }}}
  $('app').innerHTML=h;opened.forEach(i=>{const d=$('app').querySelector('details[data-evidence-detail="'+i+'"]');if(d)d.open=true});
